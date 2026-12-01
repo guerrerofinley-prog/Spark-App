@@ -1,40 +1,64 @@
-// Notifications: choose which reminders you want.
-// FOR NOW these switches are only saved. Real reminders that pop up on the
-// phone come later (they need the installed app or a backend).
+/*
+  NOTIFICATIONS  ·  address: /notifications  (the bell on Home)
+  What you see: switches for the reminders you want, and a time for the daily nudge.
+
+  FOR NOW: the switches are only saved. Reminders that pop up on the phone
+  come later (they need the installed app or a backend).
+
+  Try this: add a new reminder to REMINDERS. Also add its key (e.g. water: false)
+  to "notifications" in DEFAULT_SETTINGS in data/store.jsx.
+*/
 import { useStore } from '../data/store'
 import Header from '../components/Header'
 
-const OPTIONS = [
+const REMINDERS = [
   { key: 'daily', title: 'Daily nudge', text: 'A gentle reminder to start one task.' },
   { key: 'breaks', title: 'Break reminders', text: 'Tells you when a focus or break timer ends.' },
-  { key: 'streak', title: 'Streak saver', text: 'A reminder in the evening if you have no steps yet today.' },
+  { key: 'streak', title: 'Streak saver', text: 'An evening reminder if you have no steps yet today.' },
 ]
 
 export default function Notifications() {
   const { settings, updateSettings } = useStore()
-  const n = settings.notifications
-  const set = (patch) => updateSettings({ notifications: { ...n, ...patch } })
+  const choices = settings.notifications
+
+  // Change one choice and keep the others, e.g. change({ daily: false })
+  function change(newChoice) {
+    updateSettings({ notifications: { ...choices, ...newChoice } })
+  }
 
   return (
     <main className="page no-tabs">
       <Header title="Notifications" />
+
       <ul className="menu">
-        {OPTIONS.map((o) => (
-          <li key={o.key} className="menu-row" style={{ paddingTop: 12, paddingBottom: 12 }}>
-            <div style={{ flex: 1 }}>
-              <p style={{ fontWeight: 600 }} id={`n-${o.key}`}>{o.title}</p>
-              <p className="small muted">{o.text}</p>
-            </div>
-            <button className="switch" role="switch" aria-checked={n[o.key]} aria-labelledby={`n-${o.key}`} onClick={() => set({ [o.key]: !n[o.key] })} />
-          </li>
-        ))}
+        {REMINDERS.map((reminder) => {
+          const isOn = choices[reminder.key]
+          return (
+            <li key={reminder.key} className="menu-row">
+              <div className="spacer">
+                <p className="bold" id={'label-' + reminder.key}>{reminder.title}</p>
+                <p className="small muted">{reminder.text}</p>
+              </div>
+              <button
+                className={isOn ? 'switch on' : 'switch'}
+                role="switch"
+                aria-checked={isOn}
+                aria-labelledby={'label-' + reminder.key}
+                onClick={() => change({ [reminder.key]: !isOn })}
+              />
+            </li>
+          )
+        })}
       </ul>
-      {n.daily && (
+
+      {/* The time box only shows when the daily nudge is on */}
+      {choices.daily && (
         <div className="field">
           <label htmlFor="time">Daily nudge time</label>
-          <input id="time" className="input" type="time" value={n.dailyTime} onChange={(e) => set({ dailyTime: e.target.value })} />
+          <input id="time" className="input" type="time" value={choices.dailyTime} onChange={(e) => change({ dailyTime: e.target.value })} />
         </div>
       )}
+
       <p className="small muted">Reminders will start working in a later version.</p>
     </main>
   )

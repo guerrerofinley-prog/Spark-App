@@ -1,0 +1,312 @@
+/* =====================================================================
+   STYLES: the look of the whole app, all in this one file.
+
+   How it's organised (search for the number to jump there):
+     1. COLOURS        light mode, dark mode, accent colours
+     2. BASICS         page, text, layout helpers
+     3. BUTTONS        btn, icon-btn, chip
+     4. FORMS          input, check, switch
+     5. CARDS & LISTS  card, list, menu, progress bar
+     6. TAB BAR        the bar at the bottom of the screen
+     7. SCREENS        styles used by only one screen
+
+   In the .jsx files you use these with className, for example:
+     <button className="btn">Save</button>
+   ===================================================================== */
+
+
+/* ---------------------------------------------------------------------
+   1. COLOURS
+   Every colour in the app comes from these variables (the --names).
+   Change a value here and the whole app changes with it.
+   --------------------------------------------------------------------- */
+:root {
+  /* Light mode (the default) */
+  --bg: #ffffff;          /* page background */
+  --surface: #f5f5f5;     /* cards and grey buttons */
+  --surface-2: #ebebeb;   /* empty parts of bars and switches */
+  --text: #0a0a0a;        /* main text */
+  --text-muted: #525252;  /* grey text (still dark enough to read) */
+  --border: #e5e5e5;      /* thin lines */
+  --danger: #b91c1c;      /* red, for Delete */
+
+  /* Accent: pink by default. Settings > Theme & colours swaps it. */
+  --accent: #db2777;      /* buttons, ticks, bars */
+  --accent-soft: #fce7f3; /* light background behind highlighted cards */
+  --on-accent: #ffffff;   /* text on top of the accent colour */
+
+  --radius: 16px;         /* how round the cards are */
+  --tabbar-h: 68px;       /* height of the bottom bar */
+  --font: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+}
+
+/* Dark mode: the same names with dark values */
+[data-theme='dark'] {
+  --bg: #0a0a0a;
+  --surface: #171717;
+  --surface-2: #262626;
+  --text: #fafafa;
+  --text-muted: #a3a3a3;
+  --border: #2e2e2e;
+  --danger: #f87171;
+  --accent: #f472b6;
+  --accent-soft: #3b0a24;
+  --on-accent: #0a0a0a;
+}
+
+/* Accent choices. Light mode first... */
+[data-accent='teal']   { --accent: #0f766e; --accent-soft: #ccfbf1; }
+[data-accent='blue']   { --accent: #2563eb; --accent-soft: #dbeafe; }
+[data-accent='purple'] { --accent: #7c3aed; --accent-soft: #ede9fe; }
+[data-accent='orange'] { --accent: #c2410c; --accent-soft: #ffedd5; }
+[data-accent='mono']   { --accent: #171717; --accent-soft: #e5e5e5; }
+/* ...then the same accents in dark mode (lighter, so they show up on black) */
+[data-theme='dark'][data-accent='teal']   { --accent: #2dd4bf; --accent-soft: #042f2e; }
+[data-theme='dark'][data-accent='blue']   { --accent: #60a5fa; --accent-soft: #172554; }
+[data-theme='dark'][data-accent='purple'] { --accent: #a78bfa; --accent-soft: #2e1065; }
+[data-theme='dark'][data-accent='orange'] { --accent: #fb923c; --accent-soft: #431407; }
+[data-theme='dark'][data-accent='mono']   { --accent: #fafafa; --accent-soft: #262626; }
+
+
+/* ---------------------------------------------------------------------
+   2. BASICS
+   --------------------------------------------------------------------- */
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body {
+  font-family: var(--font);
+  background: var(--bg);
+  color: var(--text);
+  font-size: 16px;
+  line-height: 1.45;
+  -webkit-tap-highlight-color: transparent; /* no grey flash when tapping on phones */
+}
+button, input { font: inherit; color: inherit; }
+a { color: var(--accent); }
+h1, h2, p { margin: 0; line-height: 1.3; }
+h1 { font-size: 1.6rem; }
+h2 { font-size: 1.15rem; }
+.h-small { font-size: 1.25rem; }  /* title in the Header */
+.h-card { font-size: 1rem; }      /* title inside a card */
+.h-big { font-size: 1.35rem; }    /* the step on the Focus screen */
+.emoji-md { font-size: 40px; }    /* emoji in an empty list */
+.emoji-lg { font-size: 56px; }    /* emoji on Break */
+
+/* A clear outline when you move around with the keyboard (Tab key) */
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+/* The app is a phone-width column, centred on a big screen */
+.app { max-width: 480px; margin: 0 auto; min-height: 100dvh; }
+
+/* Every screen is a .page: padding around it, space between its parts */
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: 16px;
+  padding-bottom: calc(var(--tabbar-h) + 24px); /* room for the bottom bar */
+  min-height: 100dvh;
+}
+.page.no-tabs { padding-bottom: 24px; }                 /* screens without the bottom bar */
+.page.centered { justify-content: center; align-items: center; text-align: center; }
+.page.spread { justify-content: space-between; }       /* top, middle and bottom parts */
+
+/* Layout helpers */
+.row { display: flex; align-items: center; gap: 12px; }     /* side by side */
+.stack { display: flex; flex-direction: column; gap: 12px; } /* on top of each other */
+.spacer { flex: 1; }                                         /* pushes things apart */
+.full-width { width: 100%; }
+
+/* Text helpers */
+.muted { color: var(--text-muted); }
+.small { font-size: 0.875rem; }
+.bold { font-weight: 600; }
+.center { text-align: center; }
+
+/* Hidden on screen but still read out by screen readers */
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+
+/* ---------------------------------------------------------------------
+   3. BUTTONS
+   --------------------------------------------------------------------- */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 48px; padding: 0 20px;   /* 48px tall = easy to tap */
+  border: none; border-radius: 999px;  /* 999px = fully round ends */
+  background: var(--accent); color: var(--on-accent);
+  font-weight: 600; text-decoration: none; cursor: pointer;
+}
+.btn.full { width: 100%; }
+.btn.grey { background: var(--surface); color: var(--text); }
+.btn.outline { background: transparent; color: var(--text); border: 1.5px solid var(--border); }
+.btn.danger { background: transparent; color: var(--danger); border: 1.5px solid var(--border); }
+.btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+/* Round button with just an icon (back, bell, pencil) */
+.icon-btn {
+  width: 44px; height: 44px; flex: none;
+  display: inline-flex; align-items: center; justify-content: center;
+  border: none; border-radius: 999px;
+  background: var(--surface); color: var(--text); cursor: pointer;
+}
+.icon-btn:disabled { opacity: 0.4; }
+
+/* Small pill you can turn on and off (filters, minute choices) */
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip {
+  min-height: 40px; padding: 0 16px;
+  border: 1.5px solid var(--border); border-radius: 999px;
+  background: transparent; font-weight: 500; cursor: pointer;
+}
+.chip.on { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+
+
+/* ---------------------------------------------------------------------
+   4. FORMS
+   --------------------------------------------------------------------- */
+.field { display: flex; flex-direction: column; gap: 6px; }
+.field label { font-weight: 600; font-size: 0.9rem; }
+.input {
+  width: 100%; min-height: 48px; padding: 0 14px;
+  border: 1.5px solid var(--border); border-radius: 10px;
+  background: var(--bg);
+}
+.input:focus { border-color: var(--accent); outline: none; }
+
+/* A group of inputs with a title (the steps on New task and Edit task) */
+.group { display: flex; flex-direction: column; gap: 12px; border: none; padding: 0; margin: 0; }
+.group legend { font-weight: 600; margin-bottom: 6px; }
+
+/* Round tick box for steps */
+.check {
+  width: 30px; height: 30px; flex: none;
+  display: inline-flex; align-items: center; justify-content: center;
+  border: 2px solid var(--text-muted); border-radius: 999px;
+  background: transparent; color: var(--on-accent); cursor: pointer;
+}
+.check.on { background: var(--accent); border-color: var(--accent); }
+
+/* On/off switch (Notifications) */
+.switch {
+  position: relative; width: 52px; height: 32px; flex: none;
+  border: none; border-radius: 999px;
+  background: var(--surface-2); cursor: pointer;
+}
+.switch::after {             /* the white knob */
+  content: ''; position: absolute; top: 4px; left: 4px;
+  width: 24px; height: 24px; border-radius: 999px;
+  background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+  transition: transform 0.15s;
+}
+.switch.on { background: var(--accent); }
+.switch.on::after { transform: translateX(20px); } /* slide the knob right */
+
+
+/* ---------------------------------------------------------------------
+   5. CARDS & LISTS
+   --------------------------------------------------------------------- */
+.card { background: var(--surface); border-radius: var(--radius); padding: 16px; }
+.card.highlight { background: var(--accent-soft); }
+.card.link { display: flex; flex-direction: column; gap: 10px; color: inherit; text-decoration: none; }
+
+/* Lists with no bullets */
+.list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+
+/* A ticked step fades and gets a line through it */
+.step.done { opacity: 0.6; }
+.step.done span { text-decoration: line-through; }
+
+/* Settings-style rows inside one rounded box */
+.menu { list-style: none; margin: 0; padding: 0; background: var(--surface); border-radius: var(--radius); overflow: hidden; }
+.menu li + li { border-top: 1px solid var(--border); } /* line between rows */
+.menu-row {
+  display: flex; align-items: center; gap: 12px;
+  min-height: 56px; padding: 12px 16px;
+  color: var(--text); text-decoration: none;
+}
+
+/* Progress bar: the grey track, and the coloured fill inside it */
+.bar-track { height: 8px; border-radius: 999px; background: var(--surface-2); overflow: hidden; }
+.bar-fill { height: 100%; border-radius: 999px; background: var(--accent); transition: width 0.3s; }
+
+/* Empty state (nothing in the list yet) */
+.empty { padding: 32px; align-items: center; text-align: center; }
+
+
+/* ---------------------------------------------------------------------
+   6. TAB BAR (components/TabBar.jsx)
+   --------------------------------------------------------------------- */
+.tabbar {
+  position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); /* stuck to the bottom, centred */
+  width: 100%; max-width: 480px; height: var(--tabbar-h);
+  display: grid; grid-template-columns: repeat(5, 1fr); align-items: center; /* 5 equal slots */
+  background: var(--bg); border-top: 1px solid var(--border);
+}
+.tab {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  min-height: 48px;
+  color: var(--text-muted); font-size: 0.75rem; font-weight: 500; text-decoration: none;
+}
+.tab.active { color: var(--text); }              /* the screen you're on */
+.tab.active .tab-icon { color: var(--accent); }
+.tab-plus {                                       /* the big + in the middle */
+  width: 52px; height: 52px; border-radius: 18px;
+  display: flex; align-items: center; justify-content: center;
+  background: var(--accent); color: var(--on-accent);
+}
+
+
+/* ---------------------------------------------------------------------
+   7. SCREENS: styles used by only one screen
+   --------------------------------------------------------------------- */
+
+/* Big emoji in a soft rounded box (Welcome, Complete) */
+.big-emoji {
+  width: 120px; height: 120px; border-radius: 40px;
+  display: grid; place-items: center; font-size: 56px;
+  background: var(--accent-soft);
+}
+.big-emoji.round { border-radius: 999px; }
+
+/* Welcome: the little dots that show which slide you're on */
+.dots { display: flex; gap: 6px; }
+.dot { width: 8px; height: 8px; border-radius: 8px; background: var(--surface-2); }
+.dot.on { width: 22px; background: var(--accent); }
+
+/* Home: quick-start circles that scroll sideways (like Instagram stories) */
+.stories {
+  display: flex; gap: 14px; overflow-x: auto;
+  list-style: none; margin: 0 -16px; padding: 4px 16px; /* runs to the screen edges */
+  scrollbar-width: none;
+}
+.stories::-webkit-scrollbar { display: none; }
+.story {
+  width: 76px; padding: 0; border: none; background: none; cursor: pointer;
+  display: flex; flex-direction: column; align-items: center; gap: 6px;
+  white-space: nowrap;
+}
+.story-circle {
+  width: 64px; height: 64px; border-radius: 999px;
+  display: grid; place-items: center; font-size: 28px;
+  background: var(--surface); box-shadow: 0 0 0 2.5px var(--accent); /* the coloured ring */
+}
+
+/* Focus: the round timer. Its fill is set in Focus.jsx with conic-gradient. */
+.timer-ring { width: 220px; height: 220px; border-radius: 999px; display: grid; place-items: center; }
+.timer-hole { width: 190px; height: 190px; border-radius: 999px; display: grid; place-items: center; background: var(--bg); }
+.timer-text { font-size: 2.75rem; font-weight: 700; font-variant-numeric: tabular-nums; } /* digits don't jump */
+
+/* Progress: the three numbers at the top and the weekly chart */
+.stat { flex: 1; padding: 14px; text-align: center; }
+.stat-number { font-size: 1.75rem; font-weight: 700; }
+.week-chart { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; height: 140px; }
+.week-day { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 6px; }
+.week-bar { width: 100%; max-width: 28px; min-height: 4px; border-radius: 8px; background: var(--surface-2); }
+.week-bar.on { background: var(--accent); }
+
+/* Theme: the colour swatches */
+.swatches { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.swatch { align-items: center; gap: 8px; border: 2px solid transparent; cursor: pointer; }
+.swatch.on { border-color: var(--accent); }
+.swatch-dot { width: 40px; height: 40px; border-radius: 999px; }

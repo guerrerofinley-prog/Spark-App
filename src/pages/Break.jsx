@@ -1,33 +1,54 @@
-// Break: a short rest after a focus session.
+/*
+  BREAK  ·  address: /break/<id>
+  What you see: a short rest timer and an idea for the break.
+  Opens by itself when the Focus timer reaches 0.
+
+  How it works: the same countdown as Focus.jsx, but it starts straight away.
+
+  Try this: add your own ideas to BREAK_IDEAS.
+*/
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { useStore } from '../data/store'
 
-const IDEAS = ['Stretch your arms up high', 'Drink some water', 'Look out of a window', 'Take five slow breaths']
+const BREAK_IDEAS = [
+  'Stretch your arms up high',
+  'Drink some water',
+  'Look out of a window',
+  'Take five slow breaths',
+]
 
 export default function Break() {
   const { id } = useParams()
   const { settings } = useStore()
   const [secondsLeft, setSecondsLeft] = useState(settings.breakMinutes * 60)
-  const [idea] = useState(() => IDEAS[Math.floor(Math.random() * IDEAS.length)])
 
+  // Pick one idea at random when the screen opens
+  const [idea] = useState(() => BREAK_IDEAS[Math.floor(Math.random() * BREAK_IDEAS.length)])
+
+  // Count down once a second
   useEffect(() => {
-    const timer = setInterval(() => setSecondsLeft((s) => Math.max(s - 1, 0)), 1000)
+    const timer = setInterval(() => {
+      setSecondsLeft((seconds) => Math.max(seconds - 1, 0))
+    }, 1000)
     return () => clearInterval(timer)
   }, [])
 
-  const mm = String(Math.floor(secondsLeft / 60)).padStart(2, '0')
-  const ss = String(secondsLeft % 60).padStart(2, '0')
+  const minutesText = String(Math.floor(secondsLeft / 60)).padStart(2, '0')
+  const secondsText = String(secondsLeft % 60).padStart(2, '0')
 
   return (
-    <main className="page no-tabs center" style={{ justifyContent: 'center', alignItems: 'center', gap: 24 }}>
-      <div style={{ fontSize: 56 }} aria-hidden="true">🌿</div>
+    <main className="page no-tabs centered">
+      <div className="emoji-lg" aria-hidden="true">🌿</div>
       <h1>Break time</h1>
       <p className="muted">{idea}</p>
-      <p role="timer" style={{ fontSize: '2.5rem', fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>{mm}:{ss}</p>
-      <div className="stack" style={{ width: '100%' }}>
-        <Link className="btn block" to={`/focus/${id}`} replace>{secondsLeft === 0 ? 'Back to focus' : 'Skip break'}</Link>
-        <Link className="btn block ghost" to="/" replace>Stop for now</Link>
+      <p className="timer-text" role="timer">{minutesText}:{secondsText}</p>
+
+      <div className="stack full-width">
+        <Link className="btn full" to={'/focus/' + id} replace>
+          {secondsLeft === 0 ? 'Back to focus' : 'Skip break'}
+        </Link>
+        <Link className="btn full grey" to="/" replace>Stop for now</Link>
       </div>
     </main>
   )

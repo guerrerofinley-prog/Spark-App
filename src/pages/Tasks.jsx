@@ -1,6 +1,16 @@
-// Tasks: every task, split into Today / Upcoming / Done.
+/*
+  TASKS  ·  address: /tasks
+  What you see: all your tasks, with three filters at the top:
+    Today    = not done, and due today, earlier, or no date
+    Upcoming = not done, and due after today
+    Done     = finished
+
+  How it works:
+    1. "filter" remembers which pill is selected
+    2. tasksFor() picks the tasks for that filter
+*/
 import { useState } from 'react'
-import { useStore, today } from '../data/store'
+import { useStore, dateKey } from '../data/store'
 import TaskCard from '../components/TaskCard'
 import EmptyState from '../components/EmptyState'
 
@@ -10,29 +20,48 @@ export default function Tasks() {
   const { tasks } = useStore()
   const [filter, setFilter] = useState('Today')
 
-  const shown = tasks.filter((t) => {
-    if (filter === 'Done') return t.doneAt
-    if (t.doneAt) return false
-    const isUpcoming = t.due && t.due > today()
-    return filter === 'Upcoming' ? isUpcoming : !isUpcoming
-  })
+  function tasksFor(name) {
+    return tasks.filter((task) => {
+      const isDone = Boolean(task.doneAt)
+      const isUpcoming = task.due > dateKey() // dates as 'YYYY-MM-DD' compare like words
+      if (name === 'Done') return isDone
+      if (name === 'Upcoming') return !isDone && isUpcoming
+      return !isDone && !isUpcoming // Today
+    })
+  }
+
+  const shown = tasksFor(filter)
 
   return (
     <main className="page">
       <h1>Tasks</h1>
+
+      {/* The three filter pills */}
       <div className="chips" role="group" aria-label="Show">
-        {FILTERS.map((f) => (
-          <button key={f} className="chip" aria-pressed={filter === f} onClick={() => setFilter(f)}>{f}</button>
+        {FILTERS.map((name) => (
+          <button
+            key={name}
+            className={filter === name ? 'chip on' : 'chip'}
+            aria-pressed={filter === name}
+            onClick={() => setFilter(name)}
+          >
+            {name}
+          </button>
         ))}
       </div>
-      {shown.length ? (
-        <ul className="list">{shown.map((t) => <TaskCard key={t.id} task={t} />)}</ul>
+
+      {shown.length > 0 ? (
+        <ul className="list">
+          {shown.map((task) => <TaskCard key={task.id} task={task} />)}
+        </ul>
+      ) : filter === 'Done' ? (
+        <EmptyState emoji="🏁" title="Nothing done yet" text="Finished tasks show up here." />
       ) : (
         <EmptyState
-          emoji={filter === 'Done' ? '🏁' : '📝'}
-          title={filter === 'Done' ? 'Nothing done yet' : `No ${filter.toLowerCase()} tasks`}
-          text={filter === 'Done' ? 'Finished tasks show up here.' : 'Add a task and break it into small steps.'}
-          action={filter === 'Done' ? null : 'New task'}
+          emoji="📝"
+          title={'No ' + filter.toLowerCase() + ' tasks'}
+          text="Add a task and break it into small steps."
+          button="New task"
           to="/new"
         />
       )}

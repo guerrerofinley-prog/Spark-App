@@ -1,23 +1,40 @@
-// The bar at the bottom of the screen (like Instagram's), with a big + in the middle.
+/*
+  TAB BAR: the bar at the bottom of the screen (like Instagram's),
+  with a big + in the middle for a new task.
+
+  Used by: App.jsx (on Home, Tasks, Progress and Settings)
+  Styles: styles.css, part 6
+
+  Try this: rename a tab by changing its label below.
+*/
 import { NavLink } from 'react-router-dom'
 import Icon from './Icon'
-import './TabBar.css'
 
-const tabs = [
-  { to: '/', icon: 'home', label: 'Home' },
-  { to: '/tasks', icon: 'tasks', label: 'Tasks' },
-  { to: '/new', icon: 'plus', label: 'New task', big: true },
-  { to: '/progress', icon: 'progress', label: 'Progress' },
-  { to: '/settings', icon: 'settings', label: 'Settings' },
+const TABS = [
+  { address: '/', icon: 'home', label: 'Home' },
+  { address: '/tasks', icon: 'tasks', label: 'Tasks' },
+  { address: '/new', icon: 'plus', label: 'New task', isPlus: true },
+  { address: '/progress', icon: 'progress', label: 'Progress' },
+  { address: '/settings', icon: 'settings', label: 'Settings' },
 ]
 
 export default function TabBar() {
   return (
     <nav className="tabbar" aria-label="Main">
-      {tabs.map((t) => (
-        <NavLink key={t.to} to={t.to} end={t.to === '/'} className={t.big ? 'tab big' : 'tab'}>
-          <span className="tab-icon"><Icon name={t.icon} size={t.big ? 26 : 22} /></span>
-          <span className={t.big ? 'sr-only' : 'tab-label'}>{t.label}</span>
+      {TABS.map((tab) => (
+        // NavLink is a link that adds the class "active" when you're on its screen
+        <NavLink key={tab.address} to={tab.address} end className="tab">
+          {tab.isPlus ? (
+            <>
+              <span className="tab-plus"><Icon name="plus" size={26} /></span>
+              <span className="sr-only">{tab.label}</span>
+            </>
+          ) : (
+            <>
+              <span className="tab-icon"><Icon name={tab.icon} /></span>
+              <span>{tab.label}</span>
+            </>
+          )}
         </NavLink>
       ))}
     </nav>

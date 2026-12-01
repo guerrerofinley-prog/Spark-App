@@ -1,14 +1,23 @@
-// The starting point: React puts the whole app inside <div id="root"> in index.html.
+/*
+  MAIN: the very first file that runs.
+  You will rarely need to change this file.
+
+  What it does:
+    1. Finds <div id="root"> in index.html
+    2. Puts the whole app inside it
+    3. Wraps the app in two helpers:
+       - HashRouter: lets the app switch screens (the address after the # sign)
+       - StoreProvider: gives every screen access to tasks and settings
+*/
 import React from 'react'
 import ReactDOM from 'react-dom/client'
 import { HashRouter } from 'react-router-dom'
 import { StoreProvider } from './data/store'
 import App from './App'
-import './styles/global.css'
+import './styles.css'
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
-    {/* HashRouter puts the page in the address after a #, so it works on any free host */}
     <HashRouter>
       <StoreProvider>
         <App />
@@ -17,7 +26,8 @@ ReactDOM.createRoot(document.getElementById('root')).render(
   </React.StrictMode>
 )
 
-// Lets the app be installed on a phone's home screen (only in the built version)
+// Lets people install the app on their phone's home screen.
+// Only switched on in the finished version (npm run build), not while you code.
 if ('serviceWorker' in navigator && import.meta.env.PROD) {
-  window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js'))
+  navigator.serviceWorker.register('./sw.js')
 }

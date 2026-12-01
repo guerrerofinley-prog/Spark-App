@@ -1,122 +1,184 @@
-// ============================================================
-// THE STORE: where the app keeps its data.
-// Everything is saved in this browser (localStorage), so it stays
-// after a refresh. No accounts or server yet: that comes later.
-// Any page can read or change data like this:
-//   const { tasks, addTask } = useStore()
-// ============================================================
+/*
+  STORE: where the app keeps its data (tasks, settings, history).
+
+  What it does:
+    - Holds the data while the app is open
+    - Saves it in this browser (localStorage), so it's still there after a refresh
+    - Gives every screen the same data and the same helper functions
+
+  How a screen uses it:
+    const { tasks, addTask } = useStore()
+
+  A task looks like this:
+    {
+      id: 'k3j9x2',
+      title: 'Tidy my room',
+      due: '2026-12-05',        // '' means no due date
+      doneAt: null,             // the time it was finished, or null
+      steps: [ { id: 'a1', text: 'Make the bed', done: false } ],
+    }
+
+  Note: data stays on this device only. Accounts that sync between phones
+  need a backend (a server), which is a later step.
+*/
 import { createContext, useContext, useEffect, useState } from 'react'
 
-const StoreContext = createContext(null)
-
+// The settings a brand-new user starts with
 const DEFAULT_SETTINGS = {
   name: '',
-  onboarded: false,
-  mode: 'system', // 'light' | 'dark' | 'system'
-  accent: 'pink', // 'pink' | 'teal' | 'blue' | 'purple' | 'orange' | 'mono'
+  onboarded: false, // has the user finished the Welcome screens?
+  mode: 'system',   // 'light', 'dark' or 'system' (match the phone)
+  accent: 'pink',   // 'pink', 'teal', 'blue', 'purple', 'orange' or 'mono'
   focusMinutes: 15,
   breakMinutes: 5,
   notifications: { daily: true, dailyTime: '16:00', breaks: true, streak: false },
 }
 
-// Read saved data, or use the default if nothing is saved yet
-function load(key, fallback) {
+// ---------------------------------------------------------------------
+// Saving and loading
+// ---------------------------------------------------------------------
+
+// Load something saved earlier. If nothing is saved yet, use the default.
+function load(name, defaultValue) {
   try {
-    const saved = localStorage.getItem('spark.' + key)
-    return saved ? JSON.parse(saved) : fallback
+    const saved = localStorage.getItem('spark.' + name)
+    if (saved) return JSON.parse(saved) // turn the saved text back into data
   } catch {
-    return fallback
+    // the browser blocked storage (private window): just use the default
   }
+  return defaultValue
 }
 
-// Like useState, but it also saves the value every time it changes
-function useSaved(key, fallback) {
-  const [value, setValue] = useState(() => load(key, fallback))
+// Works like React's useState, but also saves the value every time it changes
+function useSavedState(name, defaultValue) {
+  const [value, setValue] = useState(() => load(name, defaultValue))
+
   useEffect(() => {
     try {
-      localStorage.setItem('spark.' + key, JSON.stringify(value))
+      localStorage.setItem('spark.' + name, JSON.stringify(value)) // data -> text
     } catch {
-      // storage is full or blocked (private window): the app still works, it just won't remember
+      // storage full or blocked: the app still works, it just won't remember
     }
-  }, [key, value])
+  }, [name, value])
+
   return [value, setValue]
 }
 
-const newId = () => Math.random().toString(36).slice(2, 10)
+// ---------------------------------------------------------------------
+// Small helpers
+// ---------------------------------------------------------------------
 
-// Today's date as 'YYYY-MM-DD' in the phone's own time zone
-export const today = (d = new Date()) => {
-  const pad = (n) => String(n).padStart(2, '0')
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
+// A random short id like 'k3j9x2', so every task and step has its own name
+function makeId() {
+  return Math.random().toString(36).slice(2, 10)
 }
 
+// A date as 'YYYY-MM-DD', like '2026-12-01'. Uses the phone's own time zone.
+export function dateKey(date = new Date()) {
+  const month = String(date.getMonth() + 1).padStart(2, '0') // months start at 0 in JavaScript!
+  const day = String(date.getDate()).padStart(2, '0')
+  return `${date.getFullYear()}-${month}-${day}`
+}
+
+// The first step that isn't ticked yet (or undefined if all are done)
+export function nextStep(task) {
+  return task.steps.find((step) => !step.done)
+}
+
+// How much of a task is done, from 0 to 100
+export function percentDone(task) {
+  if (task.steps.length === 0) return task.doneAt ? 100 : 0
+  const doneCount = task.steps.filter((step) => step.done).length
+  return Math.round((doneCount / task.steps.length) * 100)
+}
+
+// ---------------------------------------------------------------------
+// The store itself
+// ---------------------------------------------------------------------
+const StoreContext = createContext(null)
+
 export function StoreProvider({ children }) {
-  const [settings, setSettings] = useSaved('settings', DEFAULT_SETTINGS)
-  const [tasks, setTasks] = useSaved('tasks', [])
-  const [history, setHistory] = useSaved('history', []) // one entry per finished step: { date, taskId }
+  const [settings, setSettings] = useSavedState('settings', DEFAULT_SETTINGS)
+  const [tasks, setTasks] = useSavedState('tasks', [])
+  // history: one entry for every step finished, like { date: '2026-12-01' }.
+  // The Progress screen counts these.
+  const [history, setHistory] = useSavedState('history', [])
 
-  const updateSettings = (patch) => setSettings((s) => ({ ...s, ...patch }))
+  // Change some settings, keep the rest. Example: updateSettings({ accent: 'teal' })
+  function updateSettings(changes) {
+    setSettings({ ...settings, ...changes })
+  }
 
-  // ---- Tasks ----
-  const addTask = ({ title, steps = [], due = '' }) => {
+  // Make a new task and put it at the top of the list
+  function addTask({ title, due = '', steps = [] }) {
+    const filledSteps = steps.filter((text) => text.trim() !== '') // skip empty boxes
     const task = {
-      id: newId(),
+      id: makeId(),
       title: title.trim(),
-      due,
-      createdAt: new Date().toISOString(),
+      due: due,
       doneAt: null,
-      steps: steps.filter((s) => s.trim()).map((text) => ({ id: newId(), text: text.trim(), done: false })),
+      steps: filledSteps.map((text) => ({ id: makeId(), text: text.trim(), done: false })),
     }
-    setTasks((list) => [task, ...list])
+    setTasks([task, ...tasks])
     return task
   }
 
-  const updateTask = (id, patch) =>
-    setTasks((list) => list.map((t) => (t.id === id ? { ...t, ...patch } : t)))
-
-  const deleteTask = (id) => setTasks((list) => list.filter((t) => t.id !== id))
-
-  // Tick or untick one step. When every step is ticked, the task is done.
-  const toggleStep = (taskId, stepId) => {
-    const task = tasks.find((t) => t.id === taskId)
-    const step = task?.steps.find((s) => s.id === stepId)
-    if (!step) return
-    if (!step.done) setHistory((h) => [...h, { date: today(), taskId }])
-    const steps = task.steps.map((s) => (s.id === stepId ? { ...s, done: !s.done } : s))
-    const allDone = steps.length > 0 && steps.every((s) => s.done)
-    updateTask(taskId, { steps, doneAt: allDone ? new Date().toISOString() : null })
+  // Change some parts of one task. Example: updateTask(id, { title: 'New name' })
+  function updateTask(id, changes) {
+    setTasks(tasks.map((task) => (task.id === id ? { ...task, ...changes } : task)))
   }
 
-  // Mark the whole task done (ticks any steps left)
-  const completeTask = (taskId) => {
-    const task = tasks.find((t) => t.id === taskId)
-    if (!task) return
-    const left = Math.max(task.steps.filter((s) => !s.done).length, task.steps.length ? 0 : 1)
-    setHistory((h) => [...h, ...Array.from({ length: left }, () => ({ date: today(), taskId }))])
-    updateTask(taskId, { steps: task.steps.map((s) => ({ ...s, done: true })), doneAt: new Date().toISOString() })
+  function deleteTask(id) {
+    setTasks(tasks.filter((task) => task.id !== id))
   }
 
-  const resetAll = () => {
+  // Tick (or untick) one step. When every step is ticked, the task is done.
+  function toggleStep(taskId, stepId) {
+    const task = tasks.find((t) => t.id === taskId)
+    const steps = task.steps.map((step) =>
+      step.id === stepId ? { ...step, done: !step.done } : step
+    )
+    const wasTicked = task.steps.find((step) => step.id === stepId).done
+    if (!wasTicked) addToHistory(1)
+
+    const allDone = steps.every((step) => step.done)
+    updateTask(taskId, { steps: steps, doneAt: allDone ? new Date().toISOString() : null })
+  }
+
+  // Mark the whole task done in one go (ticks any steps that are left)
+  function completeTask(taskId) {
+    const task = tasks.find((t) => t.id === taskId)
+    const stepsLeft = task.steps.filter((step) => !step.done).length
+    addToHistory(Math.max(stepsLeft, 1)) // count at least 1, even for a task with no steps
+
+    const steps = task.steps.map((step) => ({ ...step, done: true }))
+    updateTask(taskId, { steps: steps, doneAt: new Date().toISOString() })
+  }
+
+  // Add some finished steps to today's history
+  function addToHistory(count) {
+    const newEntries = []
+    for (let i = 0; i < count; i++) newEntries.push({ date: dateKey() })
+    setHistory([...history, ...newEntries])
+  }
+
+  // Delete everything and start fresh (Settings > Reset everything)
+  function resetAll() {
     setTasks([])
     setHistory([])
     setSettings(DEFAULT_SETTINGS)
   }
 
-  const value = {
+  // Everything a screen can use with useStore()
+  const everything = {
     settings, updateSettings,
     tasks, addTask, updateTask, deleteTask, toggleStep, completeTask,
     history, resetAll,
   }
-  return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>
+  return <StoreContext.Provider value={everything}>{children}</StoreContext.Provider>
 }
 
+// Screens call this to get the data: const { tasks } = useStore()
 export function useStore() {
   return useContext(StoreContext)
 }
-
-// Small helpers used on several pages
-export const nextStep = (task) => task.steps.find((s) => !s.done)
-export const percentDone = (task) =>
-  task.steps.length
-    ? Math.round((task.steps.filter((s) => s.done).length / task.steps.length) * 100)
-    : task.doneAt ? 100 : 0
