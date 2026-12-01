@@ -72,7 +72,7 @@ export default function EditTask() {
       <form className="stack" onSubmit={handleSubmit}>
         <div className="field">
           <label htmlFor="title">Task</label>
-          <input id="title" className="input" value={title} onChange={(e) => setTitle(e.target.value)} />
+          <input id="title" className="input" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={80} />
         </div>
 
         <div className="field">
@@ -84,7 +84,7 @@ export default function EditTask() {
           <legend>Steps</legend>
           {steps.map((step, number) => (
             <div className="row" key={step.id}>
-              <input className="input" value={step.text} onChange={(e) => changeStep(number, e.target.value)} aria-label={'Step ' + (number + 1)} />
+              <input className="input" value={step.text} onChange={(e) => changeStep(number, e.target.value)} maxLength={120} aria-label={'Step ' + (number + 1)} />
               <button type="button" className="icon-btn" onClick={() => moveUp(number)} disabled={number === 0} aria-label={'Move step ' + (number + 1) + ' up'}>
                 <Icon name="up" size={18} />
               </button>

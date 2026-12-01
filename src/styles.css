@@ -82,6 +82,14 @@ body {
   -webkit-tap-highlight-color: transparent; /* no grey flash when tapping on phones */
 }
 button, input { font: inherit; color: inherit; }
+
+/* Very long words (or a name with no spaces) wrap instead of pushing the page sideways */
+h1, h2, p, span, li { overflow-wrap: anywhere; }
+
+/* People who turn off animations in their phone settings get no animations */
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; animation: none !important; }
+}
 a { color: var(--accent); }
 h1, h2, p { margin: 0; line-height: 1.3; }
 h1 { font-size: 1.6rem; }

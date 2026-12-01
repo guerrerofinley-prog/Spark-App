@@ -8,7 +8,7 @@
   Try this: add your own ideas to BREAK_IDEAS.
 */
 import { useEffect, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, Navigate, useParams } from 'react-router-dom'
 import { useStore } from '../data/store'
 
 const BREAK_IDEAS = [
@@ -20,7 +20,7 @@ const BREAK_IDEAS = [
 
 export default function Break() {
   const { id } = useParams()
-  const { settings } = useStore()
+  const { settings, tasks } = useStore()
   const [secondsLeft, setSecondsLeft] = useState(settings.breakMinutes * 60)
 
   // Pick one idea at random when the screen opens
@@ -33,6 +33,9 @@ export default function Break() {
     }, 1000)
     return () => clearInterval(timer)
   }, [])
+
+  // No such task (maybe deleted)? Go to the task list.
+  if (!tasks.some((task) => task.id === id)) return <Navigate to="/tasks" replace />
 
   const minutesText = String(Math.floor(secondsLeft / 60)).padStart(2, '0')
   const secondsText = String(secondsLeft % 60).padStart(2, '0')

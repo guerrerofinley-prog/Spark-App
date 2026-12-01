@@ -48,7 +48,7 @@ export default function NewTask() {
       <form className="stack" onSubmit={handleSubmit}>
         <div className="field">
           <label htmlFor="title">What do you want to do?</label>
-          <input id="title" className="input" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. Clean my desk" required />
+          <input id="title" className="input" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. Clean my desk" maxLength={80} required />
         </div>
 
         <div className="field">
@@ -67,6 +67,7 @@ export default function NewTask() {
                 value={text}
                 onChange={(e) => changeStep(number, e.target.value)}
                 placeholder={'Step ' + (number + 1)}
+                maxLength={120}
                 aria-label={'Step ' + (number + 1)}
               />
               <button type="button" className="icon-btn" onClick={() => removeStep(number)} aria-label={'Remove step ' + (number + 1)}>
