@@ -91,6 +91,8 @@ h1, h2, p, span, li { overflow-wrap: anywhere; }
   * { transition: none !important; animation: none !important; }
 }
 a { color: var(--accent); }
+/* Stand-alone text links (See all, Log in, Create account) get a tap area of 44px */
+a.small, p.center > a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 4px; }
 h1, h2, p { margin: 0; line-height: 1.3; }
 h1 { font-size: 1.6rem; }
 h2 { font-size: 1.15rem; }
@@ -112,7 +114,7 @@ h2 { font-size: 1.15rem; }
   flex-direction: column;
   gap: 20px;
   padding: 16px;
-  padding-bottom: calc(var(--tabbar-h) + 24px); /* room for the bottom bar */
+  padding-bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 24px); /* room for the bottom bar */
   min-height: 100dvh;
 }
 .page.no-tabs { padding-bottom: 24px; }                 /* screens without the bottom bar */
@@ -247,7 +249,8 @@ h2 { font-size: 1.15rem; }
    --------------------------------------------------------------------- */
 .tabbar {
   position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); /* stuck to the bottom, centred */
-  width: 100%; max-width: 480px; height: var(--tabbar-h);
+  width: 100%; max-width: 480px; height: calc(var(--tabbar-h) + env(safe-area-inset-bottom)); /* clear of the phone's home bar */
+  padding-bottom: env(safe-area-inset-bottom);
   display: grid; grid-template-columns: repeat(5, 1fr); align-items: center; /* 5 equal slots */
   background: var(--bg); border-top: 1px solid var(--border);
 }
