@@ -61,6 +61,21 @@ function useSavedState(name, defaultValue) {
     }
   }, [name, value])
 
+  // Another tab of the app saved something: pick up its newer data,
+  // so this tab doesn't save its older copy over the top of it
+  useEffect(() => {
+    function onOtherTab(event) {
+      if (event.key !== 'spark.' + name || event.newValue === null) return
+      try {
+        setValue(JSON.parse(event.newValue))
+      } catch {
+        // not readable: keep what this tab has
+      }
+    }
+    window.addEventListener('storage', onOtherTab)
+    return () => window.removeEventListener('storage', onOtherTab)
+  }, [name])
+
   return [value, setValue]
 }
 
