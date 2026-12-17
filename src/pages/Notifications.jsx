@@ -36,7 +36,9 @@ export default function Notifications() {
           return (
             <li key={reminder.key} className="menu-row">
               <div className="spacer">
-                <p className="bold" id={'label-' + reminder.key}>{reminder.title}</p>
+                <p className="bold" id={'label-' + reminder.key}>
+                  {reminder.title} <span className="tag">Coming soon</span>
+                </p>
                 <p className="small muted">{reminder.text}</p>
               </div>
               <button
@@ -59,7 +61,7 @@ export default function Notifications() {
         </div>
       )}
 
-      <p className="small muted">Reminders will start working in a later version.</p>
+      <p className="small muted">Reminders don't pop up yet. Your choices are saved for when they do.</p>
     </main>
   )
 }

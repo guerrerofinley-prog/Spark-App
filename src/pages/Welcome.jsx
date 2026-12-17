@@ -49,7 +49,7 @@ export default function Welcome() {
         <p className="muted">{current.text}</p>
 
         {/* One dot per slide; the current one is long and coloured */}
-        <div className="dots" aria-label={`Slide ${slide + 1} of ${SLIDES.length}`}>
+        <div className="dots" role="img" aria-label={`Slide ${slide + 1} of ${SLIDES.length}`}>
           {SLIDES.map((s, number) => (
             <span key={number} className={number === slide ? 'dot on' : 'dot'} />
           ))}

@@ -50,16 +50,19 @@ function load(name, defaultValue) {
 }
 
 // Works like React's useState, but also saves the value every time it changes
-function useSavedState(name, defaultValue) {
+// onSaveFailed: called with true when saving fails, false when it works again
+function useSavedState(name, defaultValue, onSaveFailed) {
   const [value, setValue] = useState(() => load(name, defaultValue))
 
   useEffect(() => {
     try {
       localStorage.setItem('spark.' + name, JSON.stringify(value)) // data -> text
+      onSaveFailed(false)
     } catch {
-      // storage full or blocked: the app still works, it just won't remember
+      // storage full or blocked: the app still works, but tells you it can't remember
+      onSaveFailed(true)
     }
-  }, [name, value])
+  }, [name, value]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // Another tab of the app saved something: pick up its newer data,
   // so this tab doesn't save its older copy over the top of it
@@ -100,6 +103,44 @@ export function nextStep(task) {
   return task.steps.find((step) => !step.done)
 }
 
+// A due date like '2026-12-09' as words, like 'Wed 9 Dec'
+export function formatDue(due) {
+  const [year, month, day] = due.split('-').map(Number)
+  const date = new Date(year, month - 1, day) // months start at 0 in JavaScript!
+  return date.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' })
+}
+
+// Is the task past its due date and not done yet?
+// ('2026-12-09' < '2026-12-10' works because the dates are written biggest part first)
+export function isOverdue(task) {
+  return Boolean(task.due) && !task.doneAt && task.due < dateKey()
+}
+
+// Timers (Focus and Break) are saved as an end time, so leaving the screen,
+// a refresh or a sleeping phone doesn't lose time.
+// kind is 'focus' or 'break'. A saved timer looks like:
+//   { taskId: 'k3j9x2', endsAt: 1765950000000, left: 900 }
+//   endsAt: when it reaches 0 (a time in milliseconds), or null while paused
+//   left: seconds left while paused
+export function loadTimer(kind, taskId) {
+  const timer = load('timer.' + kind, null)
+  return timer && timer.taskId === taskId ? timer : null
+}
+export function saveTimer(kind, timer) {
+  try {
+    localStorage.setItem('spark.timer.' + kind, JSON.stringify(timer))
+  } catch {
+    // can't save: the timer still works while this screen is open
+  }
+}
+export function clearTimer(kind) {
+  try {
+    localStorage.removeItem('spark.timer.' + kind)
+  } catch {
+    // nothing to do
+  }
+}
+
 // How much of a task is done, from 0 to 100
 export function percentDone(task) {
   if (task.steps.length === 0) return task.doneAt ? 100 : 0
@@ -113,11 +154,18 @@ export function percentDone(task) {
 const StoreContext = createContext(null)
 
 export function StoreProvider({ children }) {
-  const [settings, setSettings] = useSavedState('settings', DEFAULT_SETTINGS)
-  const [tasks, setTasks] = useSavedState('tasks', [])
-  // history: one entry for every step finished, like { date: '2026-12-01' }.
+  // Which of the three saved things couldn't be saved, e.g. { tasks: true }
+  const [failed, setFailed] = useState({})
+  function saveFailedFor(name) {
+    return (didFail) => setFailed((before) => (before[name] === didFail ? before : { ...before, [name]: didFail }))
+  }
+  const saveFailed = Object.values(failed).some(Boolean)
+
+  const [settings, setSettings] = useSavedState('settings', DEFAULT_SETTINGS, saveFailedFor('settings'))
+  const [tasks, setTasks] = useSavedState('tasks', [], saveFailedFor('tasks'))
+  // history: one entry for every step finished, like { date: '2026-12-01', stepId: 'a1' }.
   // The Progress screen counts these.
-  const [history, setHistory] = useSavedState('history', [])
+  const [history, setHistory] = useSavedState('history', [], saveFailedFor('history'))
 
   // Change some settings, keep the rest. Example: updateSettings({ accent: 'teal' })
   function updateSettings(changes) {
@@ -154,7 +202,8 @@ export function StoreProvider({ children }) {
       step.id === stepId ? { ...step, done: !step.done } : step
     )
     const wasTicked = task.steps.find((step) => step.id === stepId).done
-    if (!wasTicked) addToHistory(1)
+    if (wasTicked) removeFromHistory(stepId) // unticked: take it off Progress again
+    else addToHistory([stepId])
 
     const allDone = steps.every((step) => step.done)
     updateTask(taskId, { steps: steps, doneAt: allDone ? new Date().toISOString() : null })
@@ -163,18 +212,27 @@ export function StoreProvider({ children }) {
   // Mark the whole task done in one go (ticks any steps that are left)
   function completeTask(taskId) {
     const task = tasks.find((t) => t.id === taskId)
-    const stepsLeft = task.steps.filter((step) => !step.done).length
-    addToHistory(Math.max(stepsLeft, 1)) // count at least 1, even for a task with no steps
+    const stepsLeft = task.steps.filter((step) => !step.done).map((step) => step.id)
+    // count at least 1, even for a task with no steps (then the task's own id is used)
+    addToHistory(stepsLeft.length > 0 ? stepsLeft : [task.id])
 
     const steps = task.steps.map((step) => ({ ...step, done: true }))
     updateTask(taskId, { steps: steps, doneAt: new Date().toISOString() })
   }
 
-  // Add some finished steps to today's history
-  function addToHistory(count) {
-    const newEntries = []
-    for (let i = 0; i < count; i++) newEntries.push({ date: dateKey() })
+  // Add finished steps to today's history (a list of step ids)
+  function addToHistory(stepIds) {
+    const newEntries = stepIds.map((stepId) => ({ date: dateKey(), stepId: stepId }))
     setHistory([...history, ...newEntries])
+  }
+
+  // Take one step off the history again (when it's unticked)
+  function removeFromHistory(stepId) {
+    let index = history.findIndex((entry) => entry.stepId === stepId)
+    // Entries saved before 17 Dec 2026 have no stepId: take one of today's instead
+    if (index === -1) index = history.findIndex((entry) => !entry.stepId && entry.date === dateKey())
+    if (index === -1) return
+    setHistory(history.filter((_, number) => number !== index))
   }
 
   // Delete everything and start fresh (Settings > Reset everything)
@@ -190,7 +248,17 @@ export function StoreProvider({ children }) {
     tasks, addTask, updateTask, deleteTask, toggleStep, completeTask,
     history, resetAll,
   }
-  return <StoreContext.Provider value={everything}>{children}</StoreContext.Provider>
+  return (
+    <StoreContext.Provider value={everything}>
+      {saveFailed && (
+        <p className="save-banner" role="alert">
+          This browser isn't saving Spark right now (full, or a private window).
+          Changes will be lost when you close or refresh the page.
+        </p>
+      )}
+      {children}
+    </StoreContext.Provider>
+  )
 }
 
 // Screens call this to get the data: const { tasks } = useStore()

@@ -9,7 +9,7 @@
     3. Ticking the last step opens the "You did it!" screen
 */
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
-import { useStore, percentDone, nextStep } from '../data/store'
+import { useStore, percentDone, nextStep, formatDue, isOverdue } from '../data/store'
 import Header from '../components/Header'
 import Icon from '../components/Icon'
 import ProgressBar from '../components/ProgressBar'
@@ -56,7 +56,9 @@ export default function TaskDetail() {
 
       <div className="stack">
         <ProgressBar percent={percent} label="Task progress" />
-        <p className="small muted">{percent}% done{task.due ? ' · Due ' + task.due : ''}</p>
+        <p className={isOverdue(task) ? 'small overdue' : 'small muted'}>
+          {percent}% done{task.due ? ' · Due ' + formatDue(task.due) : ''}{isOverdue(task) ? ' (overdue)' : ''}
+        </p>
       </div>
 
       {task.steps.length === 0 && <p className="muted">No steps yet. Tap the pencil to add some.</p>}

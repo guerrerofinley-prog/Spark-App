@@ -129,6 +129,9 @@ h2 { font-size: 1.15rem; }
 
 /* Text helpers */
 .muted { color: var(--text-muted); }
+.overdue { color: var(--danger); } /* a due date that has passed */
+/* Small grey label, e.g. "Coming soon" */
+.tag { display: inline-block; margin-left: 6px; padding: 1px 8px; border-radius: 999px; background: var(--surface-2); color: var(--text-muted); font-size: 12px; font-weight: 600; vertical-align: middle; }
 .small { font-size: 0.875rem; }
 .bold { font-weight: 600; }
 .center { text-align: center; }
@@ -321,3 +324,6 @@ h2 { font-size: 1.15rem; }
 .swatch { align-items: center; gap: 8px; border: 2px solid transparent; cursor: pointer; }
 .swatch.on { border-color: var(--accent); }
 .swatch-dot { width: 40px; height: 40px; border-radius: 999px; }
+
+/* The warning at the top when this browser can't save */
+.save-banner { margin: 0; padding: 10px 16px; background: var(--danger); color: var(--bg); font-size: 14px; text-align: center; }

@@ -3,13 +3,14 @@
   What you see: a short rest timer and an idea for the break.
   Opens by itself when the Focus timer reaches 0.
 
-  How it works: the same countdown as Focus.jsx, but it starts straight away.
+  How it works: the same countdown as Focus.jsx (worked out from an end
+  time), but it starts straight away.
 
   Try this: add your own ideas to BREAK_IDEAS.
 */
 import { useEffect, useState } from 'react'
 import { Link, Navigate, useParams } from 'react-router-dom'
-import { useStore } from '../data/store'
+import { useStore, loadTimer, saveTimer, clearTimer } from '../data/store'
 
 const BREAK_IDEAS = [
   'Stretch your arms up high',
@@ -21,17 +22,32 @@ const BREAK_IDEAS = [
 export default function Break() {
   const { id } = useParams()
   const { settings, tasks } = useStore()
-  const [secondsLeft, setSecondsLeft] = useState(settings.breakMinutes * 60)
+  // When the break ends (in milliseconds). A break already running for this
+  // task carries on; otherwise a new one starts now.
+  const [endsAt] = useState(() => {
+    const saved = loadTimer('break', id)
+    return saved ? saved.endsAt : Date.now() + settings.breakMinutes * 60 * 1000
+  })
+  const [now, setNow] = useState(Date.now())
+  const secondsLeft = Math.max(Math.ceil((endsAt - now) / 1000), 0)
 
   // Pick one idea at random when the screen opens
   const [idea] = useState(() => BREAK_IDEAS[Math.floor(Math.random() * BREAK_IDEAS.length)])
 
-  // Count down once a second
+  // Remember the break, so leaving the screen or a refresh loses no time
   useEffect(() => {
-    const timer = setInterval(() => {
-      setSecondsLeft((seconds) => Math.max(seconds - 1, 0))
-    }, 1000)
-    return () => clearInterval(timer)
+    saveTimer('break', { taskId: id, endsAt: endsAt, left: 0 })
+  }, [id, endsAt])
+
+  // Work out the seconds left twice a second, and when coming back from another app
+  useEffect(() => {
+    const update = () => setNow(Date.now())
+    const timer = setInterval(update, 500)
+    document.addEventListener('visibilitychange', update)
+    return () => {
+      clearInterval(timer)
+      document.removeEventListener('visibilitychange', update)
+    }
   }, [])
 
   // No such task (maybe deleted)? Go to the task list.
@@ -48,10 +64,10 @@ export default function Break() {
       <p className="timer-text" role="timer">{minutesText}:{secondsText}</p>
 
       <div className="stack full-width">
-        <Link className="btn full" to={'/focus/' + id} replace>
+        <Link className="btn full" to={'/focus/' + id} replace onClick={() => clearTimer('break')}>
           {secondsLeft === 0 ? 'Back to focus' : 'Skip break'}
         </Link>
-        <Link className="btn full grey" to="/" replace>Stop for now</Link>
+        <Link className="btn full grey" to="/" replace onClick={() => clearTimer('break')}>Stop for now</Link>
       </div>
     </main>
   )

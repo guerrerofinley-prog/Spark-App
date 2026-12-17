@@ -6,7 +6,7 @@
   Used by: Home.jsx and Tasks.jsx
 */
 import { Link } from 'react-router-dom'
-import { nextStep, percentDone } from '../data/store'
+import { nextStep, percentDone, formatDue, isOverdue } from '../data/store'
 import Icon from './Icon'
 import ProgressBar from './ProgressBar'
 
@@ -17,7 +17,8 @@ export default function TaskCard({ task }) {
   let note = 'No steps yet'
   if (task.doneAt) note = 'Done 🎉'
   else if (step) note = 'Next: ' + step.text
-  if (task.due && !task.doneAt) note += ' · Due ' + task.due
+  if (task.due && !task.doneAt) note += ' · Due ' + formatDue(task.due)
+  if (isOverdue(task)) note += ' (overdue)'
 
   return (
     <li>
@@ -28,7 +29,7 @@ export default function TaskCard({ task }) {
           <Icon name="chevron" size={18} />
         </div>
         <ProgressBar percent={percentDone(task)} label={task.title + ' progress'} />
-        <p className="small muted">{note}</p>
+        <p className={isOverdue(task) ? 'small overdue' : 'small muted'}>{note}</p>
       </Link>
     </li>
   )

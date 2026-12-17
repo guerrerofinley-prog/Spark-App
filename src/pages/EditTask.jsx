@@ -55,7 +55,10 @@ export default function EditTask() {
   function handleSubmit(event) {
     event.preventDefault()
     const filledSteps = steps.filter((step) => step.text.trim() !== '')
-    const allDone = filledSteps.length > 0 && filledSteps.every((step) => step.done)
+    // No steps? Then the task stays done (or not done) as it was.
+    const allDone = filledSteps.length > 0
+      ? filledSteps.every((step) => step.done)
+      : Boolean(task.doneAt)
     updateTask(task.id, {
       title: title.trim() || task.title, // keep the old name if the box is empty
       due: due,
