@@ -31,6 +31,10 @@ export default function Break() {
   const [now, setNow] = useState(Date.now())
   const secondsLeft = Math.max(Math.ceil((endsAt - now) / 1000), 0)
 
+  // The screen-reader message is filled in just after the screen opens, so it is read out
+  const [opened, setOpened] = useState(false)
+  useEffect(() => setOpened(true), [])
+
   // Pick one idea at random when the screen opens
   const [idea] = useState(() => BREAK_IDEAS[Math.floor(Math.random() * BREAK_IDEAS.length)])
 
@@ -62,6 +66,10 @@ export default function Break() {
       <h1>Break time</h1>
       <p className="muted">{idea}</p>
       <p className="timer-text" role="timer">{minutesText}:{secondsText}</p>
+      {/* Read out by screen readers when the focus timer ends and when the break ends */}
+      <p className="sr-only" role="status">
+        {!opened ? '' : secondsLeft === 0 ? 'Break is over. Back to focus when you are ready.' : 'Focus time is up. Break time.'}
+      </p>
 
       <div className="stack full-width">
         <Link className="btn full" to={'/focus/' + id} replace onClick={() => clearTimer('break')}>

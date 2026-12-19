@@ -113,7 +113,8 @@ export default function Focus() {
 
       <section className="stack center" style={{ alignItems: 'center' }}>
         <p className="muted small">{task.title}</p>
-        <h2 className="h-big">{step.text}</h2>
+        {/* aria-live: a screen reader reads the new step out after "I did this step" */}
+        <h2 className="h-big" aria-live="polite">{step.text}</h2>
 
         <div className="timer-ring" style={{ background: ringColour }} role="timer" aria-label={minutesText + ' minutes ' + secondsText + ' seconds left'}>
           <div className="timer-hole">
